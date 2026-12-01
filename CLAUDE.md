@@ -73,7 +73,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 換電腦：`nvm install 26.13.1` → `nvm use 26.13.1`，`npm -v` 確認是 11.20.0。nvm-windows 會切換整台電腦，做其他專案前要切回該專案的版本。
   - Node 版本寫在 `.node-version`（26.13.1），Workers Builds 照這個檔案切換（不設會用它的預設 Node 24，26 不是預裝版本，會另外下載）；升 Node 時 `.node-version`、`packageManager`、`engines` 三處一起改成新版 Node 內建的 npm。
   - 升級 Node / npm 的步驟寫在 `README.md`「升級 Node / npm 版本」（給使用者看的版本）；`.node-version`、`packageManager`、`engines` 三處一起改，刪掉 `node_modules` 重新 `npm install`，再用 `npm ci --dry-run --ignore-scripts` 確認（本機模擬 Workers Builds 的安裝，不會改檔案）。
-  - 已驗證（2026-11-24，commit `20158ee`）：Workers Builds log 顯示 `Detected the following tools from environment: npm@10.9.7`，部署成功。升到 Node 26 / npm 11.20.0 後本機 `npm ci --dry-run`、lint、tsc 通過，**Workers Builds 尚待驗證**。
+  - 已驗證（2026-11-24，commit `20158ee`）：Workers Builds log 顯示 `Detected the following tools from environment: npm@10.9.7`，部署成功。升到 Node 26 / npm 11.20.0 後也已驗證（2026-12-01，commit `f5bbe94`）：log 顯示 `nodejs@26.13.1, npm@11.20.0`，`npm clean-install` 通過、部署成功。log 尾端的 `DEP0190` DeprecationWarning 來自 wrangler 在 Node 26 下的警告，不影響部署。
 - `package.json` 的 `allowScripts` 是 npm 12 的安裝腳本白名單（`esbuild`、`workerd` 要下載平台執行檔）；npm 10 不認這個欄位、安裝腳本照常執行，留著是為了之後升 npm 12。
 
 ## 文件維護

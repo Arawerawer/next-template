@@ -9,10 +9,8 @@
 ## 目前進度（2026-12-01，公司電腦）
 
 - 已定案：ORM 用 Drizzle；Nest 資料夾用 `shared/` + `modules/`；前後端都用 Node 26.13.1 / npm 11.20.0。
-- 已完成：公司電腦裝好 Node 26.13.1（Step 1）；Next 升級到 Node 26 並 push。
-- 下一步：
-  1. 看 Cloudflare build log：開頭 `npm@11.20.0, nodejs@26.13.1`、結尾 `Success! Build completed.`，再開正式網址確認登入正常。失敗就 revert 該 commit。
-  2. Step 2：在公司電腦 `nest new`（不是回家才做）。
+- 已完成：公司電腦裝好 Node 26.13.1（Step 1）；Next 升級到 Node 26，Cloudflare Workers Builds 部署成功（commit `f5bbe94`）。
+- 下一步：Step 2，在公司電腦 `nest new`（不是回家才做）。
 - 待討論：回家那台怎麼接（Nest 建好後再談；`.env` 不進 git，要另外帶）。
 - nvm-windows 會切換整台電腦：做模板 `nvm use 26.13.1`，做其他專案切回該專案版本。
 
@@ -97,7 +95,7 @@ Next 已完成：靜態畫面、部署到 Cloudflare、Supabase Auth。筆記仍
 - **前後端都用 Node 26.13.1（內建 npm 11.20.0）**（2026-12-01 定案）：26 是 Active LTS，支援到 2029-04；24 已轉 Maintenance，只到 2028-04。
 - 原因：`nest new`（`@nestjs/schematics`）要求 Node `^22.22.3 || ^24.15.0 || >=26`，22.22.2 跑不了；Next 一起升上來，兩邊對齊、不用切 nvm。
 - 平台支援：Cloud Run 2026-11-23 Node 26 GA；Cloudflare Workers Builds 可用 `.node-version` 指定任何版本。Next 官方 CI 只測 20／22／24，所以 26 要靠部署實測。
-- Next 已升級（本機 `npm ci --dry-run`、lint、tsc 通過），**還沒 push 驗證 Workers Builds**。
+- Next 已升級並部署成功（2026-12-01，commit `f5bbe94`）。
 - 電腦是 nvm-windows，`nvm use` 會切換整台電腦：做這兩個模板 `nvm use 26.13.1`，做其他專案切回該專案的版本（例如 22.22.2）。
 - Nest 也要比照 Next 鎖版本：`.node-version`、`.npmrc`（`engine-strict=true`）、`package.json` 的 `packageManager`、`engines.npm`，另加 `engines.node`（Cloud Run buildpack 看這個選 Node 版本）。`engines.node` 寫 `26.x`：Google buildpack 的版本清單可能還沒有 26.13.1，寫死精確版本可能部署失敗。
 
