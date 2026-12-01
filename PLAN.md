@@ -6,10 +6,22 @@
 
 ---
 
+## 目前進度（2026-12-01，公司電腦）
+
+- 已定案：ORM 用 Drizzle；Nest 資料夾用 `shared/` + `modules/`；前後端都用 Node 26.13.1 / npm 11.20.0。
+- 已完成：公司電腦裝好 Node 26.13.1（Step 1）；Next 升級到 Node 26 並 push。
+- 下一步：
+  1. 看 Cloudflare build log：開頭 `npm@11.20.0, nodejs@26.13.1`、結尾 `Success! Build completed.`，再開正式網址確認登入正常。失敗就 revert 該 commit。
+  2. Step 2：在公司電腦 `nest new`（不是回家才做）。
+- 待討論：回家那台怎麼接（Nest 建好後再談；`.env` 不進 git，要另外帶）。
+- nvm-windows 會切換整台電腦：做模板 `nvm use 26.13.1`，做其他專案切回該專案版本。
+
+---
+
 ## 0. 回家後怎麼接續
 
 1. 建資料夾 `project-template/`，在裡面 clone：`git clone https://github.com/Arawerawer/next-template.git`
-2. Next 照 `README.md` 的「開發環境」設定（Node 22.22.2、npm 10.9.7、`.env.local`）。
+2. Next 照 `README.md` 的「開發環境」設定（Node 26.13.1、npm 11.20.0、`.env.local`）。
 3. VS Code 開 `project-template/` 這層，跟 Claude 說：「讀 `next-template/PLAN.md`，接著做」。
 4. 從下面「4. 建 Nest 的步驟」Step 1 開始。
 5. Nest 建好後，請 Claude 用「1. 工作區 CLAUDE.md」重建 `project-template/CLAUDE.md`（最上方加 `@next-template/CLAUDE.md`、`@nest-template/CLAUDE.md`），再刪掉本檔。
@@ -82,11 +94,12 @@ Next 已完成：靜態畫面、部署到 Cloudflare、Supabase Auth。筆記仍
 
 ### Node 版本
 
-- **Nest 用 Node 24.22.3（內建 npm 11.19.1）**，支援到 2028-04。
-- 原因：`nest new`（`@nestjs/schematics`）要求 Node `^22.22.3 || ^24.15.0 || >=26`，22.22.2 跑不了。
-- **Next 維持 22.22.2、npm 10.9.7，不動**。Next 升 Node 24 有 npm 11 lockfile 風險（`diff` peer dependency 問題），等 Nest 打通後另外排。
-- 電腦是 nvm-windows，`nvm use` 會切換整台電腦：做 Nest `nvm use 24.22.3`，做 Next `nvm use 22.22.2`。忘了切也不會弄壞 Next（`engine-strict` 會擋）。
-- Nest 也要比照 Next 鎖版本：`.node-version`、`.npmrc`（`engine-strict=true`）、`package.json` 的 `packageManager`、`engines.npm`，另加 `engines.node`（Cloud Run buildpack 看這個選 Node 版本）。
+- **前後端都用 Node 26.13.1（內建 npm 11.20.0）**（2026-12-01 定案）：26 是 Active LTS，支援到 2029-04；24 已轉 Maintenance，只到 2028-04。
+- 原因：`nest new`（`@nestjs/schematics`）要求 Node `^22.22.3 || ^24.15.0 || >=26`，22.22.2 跑不了；Next 一起升上來，兩邊對齊、不用切 nvm。
+- 平台支援：Cloud Run 2026-11-23 Node 26 GA；Cloudflare Workers Builds 可用 `.node-version` 指定任何版本。Next 官方 CI 只測 20／22／24，所以 26 要靠部署實測。
+- Next 已升級（本機 `npm ci --dry-run`、lint、tsc 通過），**還沒 push 驗證 Workers Builds**。
+- 電腦是 nvm-windows，`nvm use` 會切換整台電腦：做這兩個模板 `nvm use 26.13.1`，做其他專案切回該專案的版本（例如 22.22.2）。
+- Nest 也要比照 Next 鎖版本：`.node-version`、`.npmrc`（`engine-strict=true`）、`package.json` 的 `packageManager`、`engines.npm`，另加 `engines.node`（Cloud Run buildpack 看這個選 Node 版本）。`engines.node` 寫 `26.x`：Google buildpack 的版本清單可能還沒有 26.13.1，寫死精確版本可能部署失敗。
 
 ### `nest new` 選項
 
@@ -111,7 +124,9 @@ Next 已完成：靜態畫面、部署到 Cloudflare、Supabase Auth。筆記仍
 - **驗證 JWT**：`jose` 的 `createRemoteJWKSet` + `jwtVerify`，檢查 `iss` = `https://<ref>.supabase.co/auth/v1`、`aud` = `authenticated`；使用者 id 取 `sub`。自己寫全域 Guard（`APP_GUARD`）+ `@Public()`。**不用** `@nestjs/authentication`（那是 Nest 自己做登入／session，跟 Supabase 分工衝突）。
 - **環境變數**：`@nestjs/config` + zod（v12 官方推薦 Standard Schema／zod）。
 - **request 驗證**：v12 內建 `StandardSchemaValidationPipe` + zod。
-- **ORM：Drizzle**（暫定，做 `GET /notes` 時最後確認）。用穩定版 0.45.x（v1 還在 RC）。6543 要設 `prepare: false`；migration 走 5432。Prisma 的 npm `latest` 目前指向 8.0.0-rc，不穩。
+- **ORM：Drizzle**（2026-11-30 定案）。用穩定版 `drizzle-orm` 0.45.x + `drizzle-kit` 0.31.x（v1 還在 RC，正式版出來再升）。6543 要設 `prepare: false`；migration 走 5432。
+  - 不選 Prisma：npm `latest` 已是 Prisma 8 RC（整套重寫，CLI 不讀 `schema.prisma`、沒有 `migrate dev`）；用 Prisma 7 的話，8.0 發布後只再維護 18 個月，且 7→8 要重寫查詢。
+  - migration 流程對照 Prisma：改 table 定義 → `drizzle-kit generate`（產生 SQL）→ `drizzle-kit migrate`（套用）；不用 `drizzle-kit push`。
 - **交易**：`@nestjs-cls/transactional` + Drizzle adapter（支援 Nest 12），做寫入時才加。
 - **權限**：Nest 用 `postgres` 角色直連，**會繞過 RLS**，「只能看改自己的筆記」一定要在 Nest 做（entity 檢查擁有者、查詢加 `user_id`）。
 - **連線**：Cloud Run 只有 IPv4，Supabase 免費方案直連只有 IPv6，所以走 Supavisor pooler（`aws-…pooler.supabase.com`，帳號 `postgres.<ref>`）。
@@ -132,7 +147,7 @@ nest-template/
 ├── README.md                          🆕 → 改寫成模板說明 + 檔案結構
 ├── package.json                       🆕 → 加版本鎖定（packageManager、engines）
 ├── package-lock.json                  🆕
-├── .node-version                      ★ 24.22.3
+├── .node-version                      ★ 26.13.1
 ├── .npmrc                             ★ engine-strict=true
 ├── .env                               ★ 本機用（不進 git）：PORT=3001、SUPABASE_URL、DATABASE_URL
 ├── .env.example                       ★ 列出要設哪些變數（進 git）
@@ -199,23 +214,24 @@ nest-template/
 - **第一步沒有 entity**：`GET /notes` 只讀取，entity／repository／mapper 做寫入時才加。
 - **新增領域**（例如 `tags`）：照 `modules/notes/` 複製一份，`shared/` 不動。
 - `nest new` 產生的 `app.controller.ts`、`app.service.ts` 和它們的測試會刪掉，改用 `health.controller.ts`。
-- 還不確定：oxlint／Vitest／Prettier 的設定檔實際檔名（跑完 `nest new` 再補進樹）；`shared/`、`modules/` 名稱可再改（例如 `core/`、`features/`）。
+- 資料夾名稱定案：`shared/`（跨領域）＋ `modules/`（各領域）（2026-11-30）。
+- 還不確定：oxlint／Vitest／Prettier 的設定檔實際檔名（跑完 `nest new` 再補進樹）。
 
 ---
 
 ## 4. 建 Nest 的步驟（使用者自己跑 Step 1～4）
 
-**Step 1：裝 Node 24 並切換**
+**Step 1：裝 Node 26 並切換**（✅ 2026-12-01 已完成：`v26.13.1`、`11.20.0`、ICU `78.3`）
 
 ```powershell
-nvm install 24.22.3
-nvm use 24.22.3
+nvm install 26.13.1
+nvm use 26.13.1
 node -v
 npm -v
 node -p process.versions.icu
 ```
 
-預期：`v24.22.3`、`11.19.1`，最後一行印出版本號（不是 `undefined`）。
+預期：`v26.13.1`、`11.20.0`，最後一行印出版本號（不是 `undefined`）。
 
 **Step 2：建立專案**
 
@@ -223,6 +239,8 @@ node -p process.versions.icu
 cd <你的路徑>\project-template
 npx @nestjs/cli@latest new nest-template --package-manager npm --type esm --skills claude --no-observe
 ```
+
+（先確認 `node -v` 是 `v26.13.1`。）
 
 中途有其他問題先選預設，跑完把輸出貼給 Claude。
 

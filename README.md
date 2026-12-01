@@ -76,8 +76,8 @@ next-template/
 
 ## 開發環境
 
-- Node **22.22.2**、npm **10.9.7**（Node 22.22.2 內建的 npm，不要另外升級）。
-- 用 nvm 的話：`nvm install 22.22.2` → `nvm use 22.22.2`。
+- Node **26.13.1**、npm **11.20.0**（Node 26.13.1 內建的 npm，不要另外升級）。
+- 用 nvm 的話：`nvm install 26.13.1` → `nvm use 26.13.1`。
 - Node 版本寫在 `.node-version`，Cloudflare 部署時也用同一版。
 - npm 版本寫死在 `package.json`（`packageManager`、`engines`），版本不符時 `npm install` 會直接報錯。原因是 npm 11 以後產生的 `package-lock.json`，Cloudflare 部署時的 `npm ci` 可能不接受。
 
@@ -86,8 +86,8 @@ next-template/
 **1. 切換版本**
 
 ```bash
-nvm install 24.22.1
-nvm use 24.22.1
+nvm install <新版本>
+nvm use <新版本>
 npm -v        # 記下顯示的 npm 版本，下一步要用
 ```
 
@@ -95,7 +95,7 @@ npm -v        # 記下顯示的 npm 版本，下一步要用
 
 | 檔案 | 改成 |
 |---|---|
-| `.node-version` | `24.22.1` |
+| `.node-version` | `<新版本>` |
 | `package.json` → `packageManager` | `"npm@<npm -v 的版本>"` |
 | `package.json` → `engines.npm` | `"<npm -v 的版本>"` |
 
@@ -117,8 +117,8 @@ commit、push 後，看 Cloudflare build log：
 **5. 其他電腦**
 
 ```bash
-nvm install 24.22.1
-nvm use 24.22.1
+nvm install <新版本>
+nvm use <新版本>
 ```
 
 ---

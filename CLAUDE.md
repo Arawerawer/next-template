@@ -65,14 +65,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `proxy.ts`（Node middleware）在 OpenNext 1.20.3 起是 experimental；若在 Workers 上不能跑，退回 `middleware.ts`，或改用 Route Handler 轉發 `/api/*`。
 - 目前沒用 ISR / `revalidateTag`，`open-next.config.ts` 是空設定，不綁 R2 / D1 / Durable Objects；**不要開 `enableCacheInterception`**（和 PPR 衝突）。
 - 不要加 `export const runtime = "edge"`，OpenNext 不支援 edge runtime。
-- **npm 版本鎖死 10.9.7**（Node 22.22.2 內建版本）：本機、其他電腦、Workers Builds 必須同一版，否則 lockfile 會壞。
-  - 原因：`@opennextjs/aws` 用 peer dependency 要 `diff@^9`、`shadcn` 要 `diff@^8`；npm 10 和 npm 11/12 對這種 peer dependency 的擺法不同，npm 12 寫出的 lockfile 會被 Workers Builds 的 `npm ci` 判定 `Missing: diff@9.0.0` 而 build 失敗。
-  - `package.json` 的 `packageManager: "npm@10.9.7"`：Workers Builds 照這個欄位切換 npm 版本（官方說這是唯一方式），不設會用它的預設版本，預設版本變了部署就可能突然壞掉。
-  - `engines.npm: "10.9.7"` ＋ `.npmrc` 的 `engine-strict=true`：版本不符的電腦跑 `npm install` 會直接報 `EBADENGINE`，不會改到 lockfile。
-  - 換電腦：`nvm install 22.22.2` → `nvm use 22.22.2`，`npm -v` 確認是 10.9.7。
-  - Node 版本寫在 `.node-version`（22.22.2），Workers Builds 照這個檔案切換（不設會用它的預設 Node 24）；升 Node 時 `.node-version`、`packageManager`、`engines` 三處一起改成新版 Node 內建的 npm。
+- **Node 26.13.1、npm 版本鎖死 11.20.0**（Node 26.13.1 內建版本；2026-12-01 從 22.22.2 / 10.9.7 升上來，和 Nest 對齊）：本機、其他電腦、Workers Builds 必須同一版，否則 lockfile 會壞。
+  - 原因：`@opennextjs/aws` 用 optional peer dependency 要 `diff@^9`、`shadcn` 要 `diff@^8`；不同大版本的 npm 對這種 peer dependency 的擺法不同（npm 10 會把 `diff@9` 寫進 lockfile，npm 11 不寫），lockfile 和 `npm ci` 的 npm 版本不一致時，`npm ci` 會判定 `Missing: diff@9.0.0` 而 build 失敗。
+  - `npm ls` 會顯示 `diff@8.0.4 invalid` 屬正常：`diff` 只被 `@opennextjs/aws` 的測試工具（`testUtils.js`）使用，不影響 build。
+  - `package.json` 的 `packageManager: "npm@11.20.0"`：Workers Builds 照這個欄位切換 npm 版本（官方說這是唯一方式），不設會用它的預設版本，預設版本變了部署就可能突然壞掉。
+  - `engines.npm: "11.20.0"` ＋ `.npmrc` 的 `engine-strict=true`：版本不符的電腦跑 `npm install` 會直接報 `EBADENGINE`，不會改到 lockfile。
+  - 換電腦：`nvm install 26.13.1` → `nvm use 26.13.1`，`npm -v` 確認是 11.20.0。nvm-windows 會切換整台電腦，做其他專案前要切回該專案的版本。
+  - Node 版本寫在 `.node-version`（26.13.1），Workers Builds 照這個檔案切換（不設會用它的預設 Node 24，26 不是預裝版本，會另外下載）；升 Node 時 `.node-version`、`packageManager`、`engines` 三處一起改成新版 Node 內建的 npm。
   - 升級 Node / npm 的步驟寫在 `README.md`「升級 Node / npm 版本」（給使用者看的版本）；`.node-version`、`packageManager`、`engines` 三處一起改，刪掉 `node_modules` 重新 `npm install`，再用 `npm ci --dry-run --ignore-scripts` 確認（本機模擬 Workers Builds 的安裝，不會改檔案）。
-  - 已驗證（2026-11-24，commit `20158ee`）：Workers Builds log 顯示 `Detected the following tools from environment: npm@10.9.7`，部署成功。
+  - 已驗證（2026-11-24，commit `20158ee`）：Workers Builds log 顯示 `Detected the following tools from environment: npm@10.9.7`，部署成功。升到 Node 26 / npm 11.20.0 後本機 `npm ci --dry-run`、lint、tsc 通過，**Workers Builds 尚待驗證**。
 - `package.json` 的 `allowScripts` 是 npm 12 的安裝腳本白名單（`esbuild`、`workerd` 要下載平台執行檔）；npm 10 不認這個欄位、安裝腳本照常執行，留著是為了之後升 npm 12。
 
 ## 文件維護
