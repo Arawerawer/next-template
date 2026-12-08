@@ -143,8 +143,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
      - 環境變數只有 `NEXT_PUBLIC_*` 兩個：本機 `.env.local`、Cloudflare「Build variables」（已設定）；目前不需要 runtime 變數。
      - Supabase 後台已設定：Minimum password length 8（和 `lib/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
      - 新版 Supabase 後台的「Confirm email」在 Authentication → Sign In / Providers 頁面最上方「User Signups」，不在 Email provider 面板裡。
-  4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`lib/notes.ts` 放 schema 與 `queryOptions`
-  5. Nest 完成後接上 CRUD，刪掉假資料
+  4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`lib/notes.ts` 放 schema 與 `queryOptions`；`proxy.ts` 轉發 `/api/*`。**等後端 `GET /notes` 部署上線後才做**（不做 mock，沒有真 API 無法驗證）
+  5. 後端補齊 CRUD 後接上，刪掉假資料
 
 ### Provider 寫法
 
