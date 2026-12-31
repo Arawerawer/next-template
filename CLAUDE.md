@@ -151,14 +151,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   3. ✅ Supabase Auth：註冊、登入、登出、`proxy.ts` 刷新 token、`(app)` 擋未登入（只做 email + 密碼）；本機與正式環境都已實測通過（2026-11-20，commit `c27f61d`）
      - Supabase 專案 `project-template`（Tokyo `ap-northeast-1`），之後 Nest 也接這個（Nest 用 JWKS 驗 JWT、連線走 Supavisor transaction mode port 6543）。
      - 不做 email 驗證（Supabase「Confirm email」關閉）；要開時另做 callback 路由，並在 Supabase 加 localhost 與 workers.dev 的 redirect URL。
-     - 環境變數只有 `NEXT_PUBLIC_*` 兩個：本機 `.env.local`、Cloudflare「Build variables」（已設定）；目前不需要 runtime 變數。
+     - 環境變數只有 `NEXT_PUBLIC_*` 兩個：本機 `.env.local`、Cloudflare「Build variables」（已設定）；執行時變數只有 `API_URL`，見第 4 步。
      - Supabase 後台已設定：Minimum password length 8（和 `features/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
      - 新版 Supabase 後台的「Confirm email」在 Authentication → Sign In / Providers 頁面最上方「User Signups」，不在 Email provider 面板裡。
-  4. ⏳ 接上 `GET /notes`（2026-12-31 寫完並推上 `main`）：已驗證型別、lint、未登入的 401 和導頁；**登入後看到真資料、正式環境都待確認**。
-     - Cloudflare 要設執行時變數 `API_URL`，並把 Deploy command 加上 `-- --keep-vars`（步驟在 `DEPLOY.md` 第 4 步）；使用者已設定（2026-12-31），`API_URL` 有沒有放在 Build 區塊外面待確認，放錯的話正式站 `/notes` 會顯示「筆記載入失敗」。
+  4. ✅ 接上 `GET /notes`（2026-12-31）：正式站登入後已實測正常
+     - Cloudflare 執行時變數 `API_URL` 設在 Settings 最上面的「Runtime variables and secrets」，不是 Build 區塊裡的「Variables and secrets」（放錯的話 `/notes` 會顯示「筆記載入失敗」）；Deploy command 要有 `-- --keep-vars`，否則每次部署會清掉它。兩個都已設定。
      - `getServerEnv()` 做成函式、執行時才讀：Cloudflare 建置時沒有 `API_URL`，寫在檔案頂層會讓 build 失敗。
-  5. ⏳ 接上新增、編輯、刪除（2026-12-31 寫完並推上 `main`）：型別和 lint 通過，登入後的實際操作待確認。兩項都確認後改成 ✅，下一步是第 6 項 PWA。
-  6. PWA：先做到可安裝（`app/manifest.ts`、圖示），推播和離線頁之後再做
+  5. ✅ 接上新增、編輯、刪除（2026-12-31）：正式站已實測正常
+  6. ⏭️ PWA：先做到可安裝（`app/manifest.ts`、圖示），推播和離線頁之後再做
      - Next 16 用 Turbopack，`@serwist/next` 是 webpack 外掛不能直接用；要做離線時評估 `@serwist/turbopack`。在 OpenNext 上能不能跑還沒確認。
      - Service Worker 不可以快取 `/api/*` 和登入後頁面。
   7. 電腦版：`src-tauri/` 用 Tauri 直接開正式網址，不做靜態匯出（一定要連網，使用者已同意）；先出 Windows 版，原生權限只開必要的

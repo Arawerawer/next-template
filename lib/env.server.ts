@@ -15,7 +15,7 @@ export function getServerEnv() {
 
   if (!parsed.success) {
     throw new Error(
-      `環境變數設定錯誤（本機看 .env.local，部署看 Cloudflare 執行時的 Variables and secrets）：\n${z.prettifyError(parsed.error)}`
+      `環境變數設定錯誤（本機看 .env.local，部署看 Cloudflare 的 Runtime variables and secrets）：\n${z.prettifyError(parsed.error)}`
     );
   }
 

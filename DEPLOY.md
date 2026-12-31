@@ -72,8 +72,16 @@ Cloudflare 後台不用設 Node 和 npm 版本：它會讀 `.node-version` 和 `
 
 1. Settings → Build → Deploy command 改成 `npx @opennextjs/cloudflare deploy -- --keep-vars`。
    - 不加 `--keep-vars` 的話，每次部署都會把後台設的變數清掉。
-2. Settings 上方、Build 區塊**外面**的「Variables and secrets」新增 `API_URL`，類型選「Variable」，值是後端的正式網址（`https://` 開頭，結尾不加 `/`）。
-3. 重新部署一次。
+2. Settings **最上面**的「Runtime variables and secrets」→「Add variable」：
+   - 環境：只勾 Production
+   - Key：`API_URL`
+   - Value：後端的正式網址（`https://` 開頭，結尾不加 `/`）
+   - Secret：不用勾
+3. 按「Add variable and deploy」，等一分鐘生效。
+
+**不要加到 Build 區塊裡的「Variables and secrets」**：那個只有建置時讀得到，加了沒有作用。看得到 `NEXT_PUBLIC_*` 的那個就是 Build 的。
+
+加完後跳出黃色提醒，要你更新 `wrangler.jsonc`，可以直接關掉：第 1 步的 `--keep-vars` 已經處理了。
 
 ---
 
@@ -98,6 +106,6 @@ Cloudflare 後台不用設 Node 和 npm 版本：它會讀 `.node-version` 和 `
 | `npm ci` 報 `Missing: diff@9.0.0` | lockfile 和 Cloudflare 的 npm 版本不一致：確認 `packageManager` 是 `npm@11.20.0`，本機用同一版重新 `npm install` 再推 |
 | 建置時環境變數驗證失敗 | `NEXT_PUBLIC_*` 放錯地方，要放 Settings → Build 區塊裡的「Variables and secrets」 |
 | 部署後每頁 500，log 有 `Worker hung` | `next.config.ts` 的 `cacheComponents` 被打開了，OpenNext 修好前先關閉（見 `CLAUDE.md`「部署」） |
-| `/notes` 顯示「筆記載入失敗」 | 檢查執行時變數 `API_URL` 有沒有設、有沒有被部署清掉（第 4 步） |
+| `/notes` 顯示「筆記載入失敗」 | 看 Settings 最上面的「Runtime variables and secrets」有沒有 `API_URL`：沒有的話，是加錯到 Build 區塊，或被部署清掉（第 4 步） |
 | 部署失敗，說 Worker 太大 | 免費方案單一 Worker 上限 3 MiB（gzip 後），付費方案 10 MiB |
 | 部署後舊專案的網站變了 | `wrangler.jsonc` 的 `name` 沒改，蓋到舊 Worker |
