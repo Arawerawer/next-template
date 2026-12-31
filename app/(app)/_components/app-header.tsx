@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Logo } from "@/components/site/logo";
-import { UserMenu } from "@/components/site/user-menu";
+import { UserMenu } from "@/features/auth/components/user-menu";
 import { ModeToggle } from "@/components/theme/mode-toggle";
-import { getCurrentUser } from "@/lib/auth/user";
+import { getCurrentUser } from "@/features/auth/user";
 
 // ==========================================
 // 1. 登入後 header

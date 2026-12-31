@@ -32,8 +32,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `lib/supabase/server.ts`：`await createClient()`，給 Server Component / Server Action 用。
   - `lib/supabase/proxy.ts`：`updateSession()` 刷新 token，回傳 `{ response, isLoggedIn }`；建立 client 後必須馬上呼叫 `getClaims()`，中間不要插邏輯。
   - `proxy.ts`：`protectedPrefixes`（目前 `/notes`）未登入導 `/login`；`authRoutes` 已登入導 `/notes`；導頁要用 `redirectWithCookies()`，否則剛刷新的 token 會遺失。
-  - `lib/auth/user.ts`：`getCurrentUser()` 是登入後頁面取使用者的唯一入口（React `cache` 去重，沒登入 `redirect('/login')`），呼叫的元件包 `<Suspense>`。
-  - `lib/auth/actions.ts`：`login` / `signup` / `logout` Server Action，表單用 `useActionState`；Supabase 錯誤碼在 `errorMessages` 對照成中文。
+  - `features/auth/user.ts`：`getCurrentUser()` 是登入後頁面取使用者的唯一入口（React `cache` 去重，沒登入 `redirect('/login')`），呼叫的元件包 `<Suspense>`。
+  - `features/auth/actions.ts`：`login` / `signup` / `logout` Server Action，表單用 `useActionState`；Supabase 錯誤碼在 `errorMessages` 對照成中文。
   - 驗證身分一律用 `getClaims()`（驗 JWT 簽章），不要用 `getSession()`（只讀 cookie、不驗證）。
   - 瀏覽器端沒有 Supabase client（沒有 `lib/supabase/client.ts`），不要加。
 
@@ -51,7 +51,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - server 用：從 `cookies()` 取 token 帶 Bearer，直接打 Nest 的絕對網址。
   - client 用：打相對路徑 `/api/*`，交給 `proxy.ts` 轉發。
 - TanStack Query 只做 client 端快取。Server Component 用 `prefetchQuery` 加上 `HydrationBoundary` 提供初始資料（做法見 `01-app/02-guides/client-side-data-fetching/tanstack-query.md`）。
-- 每個資源的 `queryOptions`（query key 加上抓取方式）集中定義，server 預抓和 client 共用同一份。
+- 每個資源的 `queryOptions` 集中放在該功能的 `queries.ts`。server 預抓共用同一個 query key 和抓取函式（`fetchNotes(http)`），只換 axios instance（覆寫 `queryFn`），因為相對路徑 `/api/*` 在 server 上不能用。
 - 使用者資料不用 `use cache`，避免和 TanStack Query 形成兩層快取。
 - zod 用於表單驗證、API 回應解析、環境變數驗證。
 
@@ -124,8 +124,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 資料夾分工
 
-- `hooks/`：自訂 React hooks（client 端）。
-- `lib/`：非畫面的工具程式碼；Supabase client（`lib/supabase/`）、Auth（`lib/auth/`）、環境變數（`lib/env.ts`）已在這裡，之後的 axios instance、`queryOptions` 也放這裡。
+依賴只能單向：`app → features → components / lib / hooks`，由 `eslint.config.mjs` 的 `import/no-restricted-paths` 檢查。
+
+- `app/`：只放路由，負責組畫面、預抓資料。只有單一版型或頁面用到、又不屬於某個功能的元件，放該路由的 `_components/`。
+- `features/<功能>/`：一個功能一個資料夾，放 `components/`、`schemas.ts`、`actions.ts`；接 API 後加 `api.ts`、`queries.ts`、`mutations.ts`。檔案變多才拆子資料夾。
+  - 功能之間不能互相 import，要一起用就在 `app/` 組合。
+  - 除了 `auth`，不要 import `next/*`、不要寫 Server Action，之後做手機 App 才能整包搬過去。
+- `components/`：跨功能共用的元件，不含商業邏輯（`ui/`、`site/`、`theme/`）。
+- `hooks/`：跨功能共用的 React hooks（client 端）。
+- `lib/`：跨功能共用、非畫面的程式碼；Supabase client（`lib/supabase/`）、環境變數（`lib/env.ts`）已在這裡，之後的 axios instance 也放這裡。
+- 不寫 `index.ts` 統一匯出，直接 import 檔案，避免 server 程式碼混進瀏覽器端。
 - `lib/site.ts`：網站名稱、標語、描述，header、`<title>`、首頁都從這裡讀，不要把名稱寫死在元件裡。
 
 ### 範例功能（Notely 筆記）
@@ -141,10 +149,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
      - Supabase 專案 `project-template`（Tokyo `ap-northeast-1`），之後 Nest 也接這個（Nest 用 JWKS 驗 JWT、連線走 Supavisor transaction mode port 6543）。
      - 不做 email 驗證（Supabase「Confirm email」關閉）；要開時另做 callback 路由，並在 Supabase 加 localhost 與 workers.dev 的 redirect URL。
      - 環境變數只有 `NEXT_PUBLIC_*` 兩個：本機 `.env.local`、Cloudflare「Build variables」（已設定）；目前不需要 runtime 變數。
-     - Supabase 後台已設定：Minimum password length 8（和 `lib/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
+     - Supabase 後台已設定：Minimum password length 8（和 `features/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
      - 新版 Supabase 後台的「Confirm email」在 Authentication → Sign In / Providers 頁面最上方「User Signups」，不在 Email provider 面板裡。
-  4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`lib/notes.ts` 放 schema 與 `queryOptions`；`proxy.ts` 轉發 `/api/*`。後端 `GET /notes` 已上線（2026-12-31），可以開始做（不做 mock）。
+  4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`features/notes/` 補 `schemas.ts`（改成 zod）、`api.ts`、`queries.ts`；`proxy.ts` 轉發 `/api/*`。後端 `GET /notes` 已上線（2026-12-31），可以開始做（不做 mock）。
   5. 後端補齊 CRUD 後接上，刪掉假資料
+  6. PWA：先做到可安裝（`app/manifest.ts`、圖示），推播和離線頁之後再做
+  7. 電腦版：`src-tauri/` 用 Tauri 直接開正式網址，不做靜態匯出（一定要連網，使用者已同意）；先出 Windows 版，原生權限只開必要的
+  8. WebSocket 即時功能：模板先不做，有專案需要（聊天、對戰、協作）再加
 
 ### Provider 寫法
 

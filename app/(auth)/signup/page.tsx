@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignupForm } from "@/components/auth/signup-form";
+import { SignupForm } from "@/features/auth/components/signup-form";
 
 // ==========================================
 // 1. Metadata

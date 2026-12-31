@@ -28,30 +28,33 @@ next-template/
 │   │   ├── login/page.tsx    # /login
 │   │   └── signup/page.tsx   # /signup
 │   ├── (app)/                # 登入後頁面（proxy.ts 擋未登入）
+│   │   ├── _components/      # 只有這個版型用到的元件（app-header）
 │   │   ├── layout.tsx
 │   │   └── notes/page.tsx    # /notes：筆記 CRUD
 │   ├── globals.css           # Tailwind 與 shadcn 主題色 CSS 變數
 │   └── favicon.ico
-├── components/
+├── features/                 # 一個功能一個資料夾，功能之間不互相 import
+│   ├── auth/
+│   │   ├── components/       # 登入、註冊表單、使用者選單（登出）
+│   │   ├── actions.ts        # 登入、註冊、登出 Server Action
+│   │   ├── schemas.ts        # 登入、註冊表單 zod 規則
+│   │   └── user.ts           # getCurrentUser()：取得目前使用者，沒登入導到 /login
+│   └── notes/
+│       ├── components/       # 筆記卡片、新增／編輯 Dialog、刪除確認
+│       └── schemas.ts        # Note 型別（之後改成 zod schema）
+├── components/               # 跨功能共用元件，不含商業邏輯
 │   ├── ui/                   # shadcn 產生的元件（勿大改，自訂元件放 components/ 其他資料夾）
-│   ├── site/                 # Logo、header、footer、使用者選單（登出）
-│   ├── theme/                # ThemeProvider、亮暗切換按鈕
-│   ├── auth/                 # 登入、註冊表單
-│   └── notes/                # 筆記卡片、新增／編輯 Dialog、刪除確認
-├── hooks/                    # 自訂 React hooks（client 端）
+│   ├── site/                 # Logo、行銷頁 header、footer
+│   └── theme/                # ThemeProvider、亮暗切換按鈕
+├── hooks/                    # 跨功能共用 React hooks（client 端）
 │   ├── use-mobile.ts         # 判斷是否為手機寬度
 │   └── use-highlighted-code.ts  # 程式碼區塊語法上色
-├── lib/                      # 非畫面的工具程式碼
+├── lib/                      # 跨功能共用、非畫面的程式碼
 │   ├── site.ts               # 網站名稱、標語、描述（開新專案改這裡）
 │   ├── env.ts                # 環境變數 zod 驗證（缺值時直接報錯）
 │   ├── supabase/
 │   │   ├── server.ts         # Server Component / Server Action 用的 Supabase client
 │   │   └── proxy.ts          # proxy.ts 用：刷新 token、判斷是否登入
-│   ├── auth/
-│   │   ├── actions.ts        # 登入、註冊、登出 Server Action
-│   │   ├── schemas.ts        # 登入、註冊表單 zod 規則
-│   │   └── user.ts           # getCurrentUser()：取得目前使用者，沒登入導到 /login
-│   ├── notes.ts              # Note 型別（之後放 zod schema、queryOptions）
 │   ├── utils.ts              # cn()：合併 Tailwind class
 │   └── highlighter.tsx       # shiki 語法上色設定
 ├── public/                   # 靜態檔案
@@ -66,7 +69,7 @@ next-template/
 ├── .dev.vars.example         # 本機 preview 用的 Worker 變數範本（複製成 .dev.vars）
 ├── .npmrc                    # engine-strict：npm 版本不符時拒絕安裝
 ├── .node-version             # Node 版本（Cloudflare Workers Builds 照這個檔案切換）
-├── eslint.config.mjs
+├── eslint.config.mjs         # ESLint 設定，含資料夾依賴方向檢查
 ├── tsconfig.json             # 路徑別名 @/* → 專案根目錄
 ├── AGENTS.md                 # Next 自動產生的 AI 規則
 └── CLAUDE.md                 # Claude Code 專案說明

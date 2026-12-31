@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
-import { loginSchema, signupSchema } from "@/lib/auth/schemas";
+import { loginSchema, signupSchema } from "@/features/auth/schemas";
 import { createClient } from "@/lib/supabase/server";
 
 // ==========================================

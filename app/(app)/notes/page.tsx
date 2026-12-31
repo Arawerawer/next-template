@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { NoteCard } from "@/components/notes/note-card";
-import { NoteFormDialog } from "@/components/notes/note-form-dialog";
-import { NotesEmpty } from "@/components/notes/notes-empty";
-import type { Note } from "@/lib/notes";
+import { NoteCard } from "@/features/notes/components/note-card";
+import { NoteFormDialog } from "@/features/notes/components/note-form-dialog";
+import { NotesEmpty } from "@/features/notes/components/notes-empty";
+import type { Note } from "@/features/notes/schemas";
 
 // ==========================================
 // 1. Metadata

@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import type { Note } from "@/lib/notes";
+import type { Note } from "@/features/notes/schemas";
 
 // ==========================================
 // 1. 刪除確認

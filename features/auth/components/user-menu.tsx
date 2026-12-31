@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { logout } from "@/lib/auth/actions";
+import { logout } from "@/features/auth/actions";
 
 // ==========================================
 // 1. 使用者選單

@@ -12,7 +12,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Note } from "@/lib/notes";
+import type { Note } from "@/features/notes/schemas";
 
 // ==========================================
 // 1. 新增／編輯筆記 Dialog

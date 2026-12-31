@@ -16,7 +16,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { login } from "@/lib/auth/actions";
+import { login } from "@/features/auth/actions";
 
 // ==========================================
 // 1. 登入表單

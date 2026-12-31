@@ -1,4 +1,4 @@
-import { AppHeader } from "@/components/site/app-header";
+import { AppHeader } from "@/app/(app)/_components/app-header";
 
 // ==========================================
 // 1. 登入後 layout

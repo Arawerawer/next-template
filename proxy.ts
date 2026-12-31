@@ -15,7 +15,7 @@ const authRoutes = ["/login", "/signup"];
 // 2. Proxy
 // ==========================================
 
-// 這裡只做樂觀檢查（讀 cookie 裡的 JWT），真正的權限由 Server Component（lib/auth/user.ts）和 Nest 把關
+// 這裡只做樂觀檢查（讀 cookie 裡的 JWT），真正的權限由 Server Component（features/auth/user.ts）和 Nest 把關
 export async function proxy(request: NextRequest) {
   const { response, isLoggedIn } = await updateSession(request);
   const { pathname } = request.nextUrl;

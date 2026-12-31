@@ -8,9 +8,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DeleteNoteDialog } from "@/components/notes/delete-note-dialog";
-import { NoteFormDialog } from "@/components/notes/note-form-dialog";
-import type { Note } from "@/lib/notes";
+import { DeleteNoteDialog } from "@/features/notes/components/delete-note-dialog";
+import { NoteFormDialog } from "@/features/notes/components/note-form-dialog";
+import type { Note } from "@/features/notes/schemas";
 
 // ==========================================
 // 1. 筆記卡片
