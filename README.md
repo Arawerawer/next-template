@@ -61,6 +61,7 @@ next-template/
 ├── next.config.ts            # Next 設定（cacheComponents 開關、Tailwind turbopack loader、OpenNext dev）
 ├── open-next.config.ts       # OpenNext 設定（快取策略）
 ├── wrangler.jsonc            # Cloudflare Worker 設定（名稱、相容性旗標）
+├── DEPLOY.md                 # Cloudflare Workers 從零開通步驟
 ├── .env.example              # 環境變數範本（複製成 .env.local 後填值）
 ├── .dev.vars.example         # 本機 preview 用的 Worker 變數範本（複製成 .dev.vars）
 ├── .npmrc                    # engine-strict：npm 版本不符時拒絕安裝
@@ -151,16 +152,6 @@ npm run deploy       # 從本機建置並部署到 Cloudflare（建議改用 Git
 
 ## 部署到 Cloudflare Workers
 
-使用 [OpenNext](https://opennext.js.org/cloudflare)（`@opennextjs/cloudflare`）＋ Workers Builds Git 自動部署。
+使用 [OpenNext](https://opennext.js.org/cloudflare)（`@opennextjs/cloudflare`）＋ Workers Builds Git 自動部署，推上 `main` 就會自動部署。
 
-1. 開新專案時，把 `wrangler.jsonc` 的 `name` 和 `services[0].service` 改成同一個名稱。
-2. Cloudflare 後台 → Workers & Pages → Create → Import a repository，選這個 repo。
-3. Settings → Build：
-   - Build command：`npx @opennextjs/cloudflare build`
-   - Deploy command：`npx @opennextjs/cloudflare deploy`
-4. 環境變數：
-   - `NEXT_PUBLIC_*` 和 build 時要用的變數放「Build variables and secrets」（`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`）。
-   - 執行時的變數和密鑰放「Variables & Secrets」；若在後台設定，deploy command 要加 `-- --keep-vars`，否則每次部署會被清掉。
-5. push 到 production branch 就會自動建置部署。
-
-注意：Workers 免費方案單一 Worker 上限 3 MiB（gzip 後），付費方案 10 MiB。
+從零開通的步驟照 [DEPLOY.md](DEPLOY.md)。

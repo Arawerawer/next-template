@@ -57,7 +57,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 部署（已上線）
 
-- 部署到 Cloudflare Workers，用 `@opennextjs/cloudflare`（OpenNext）＋ Workers Builds Git 自動部署；步驟寫在 `README.md`。
+- 部署到 Cloudflare Workers，用 `@opennextjs/cloudflare`（OpenNext）＋ Workers Builds Git 自動部署；從零開通的步驟（給使用者照著點）寫在 `DEPLOY.md`，部署設定有變動時一起更新。
 - 網址：`https://next-template.a0979699161.workers.dev`。
 - **`cacheComponents` / `partialPrefetching` 暫時關閉**：Next 16.4 + Cache Components 在 workerd 上渲染會卡死（每頁 500、log 顯示 Worker hung，並有 `setTimeout()` 相容性警告）。原因是 workerd 的計時器／`nextTick` 執行順序和 Node 不同。追蹤 OpenNext issue #1450、PR #1318；PR 合併並發布後，把 `next.config.ts` 兩個旗標改回 `true`，重新部署驗證。
 - 不用 Cloudflare 首推的 vinext：它的 `cacheComponents` 不完整、沒有 PPR。
