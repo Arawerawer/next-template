@@ -1,4 +1,5 @@
 import { AppHeader } from "@/app/(app)/_components/app-header";
+import { QueryProvider } from "@/components/query-provider";
 
 // ==========================================
 // 1. 登入後 layout
@@ -8,9 +9,9 @@ import { AppHeader } from "@/app/(app)/_components/app-header";
 // 這裡不要 await session（cacheComponents 規則），需要使用者的元件自己呼叫 getCurrentUser() 並包 <Suspense>
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
+    <QueryProvider>
       <AppHeader />
       <main className="flex-1">{children}</main>
-    </>
+    </QueryProvider>
   );
 }

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +12,18 @@ import { NoteFormDialog } from "@/features/notes/components/note-form-dialog";
 import type { Note } from "@/features/notes/schemas";
 
 // ==========================================
-// 1. 筆記卡片
+// 1. 日期格式
+// ==========================================
+
+// 時區寫死台灣：正式環境的 server 是 UTC，不指定的話 server 和瀏覽器會算出不同日期
+const dateFormatter = new Intl.DateTimeFormat("zh-TW", {
+  timeZone: "Asia/Taipei",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+// ==========================================
+// 2. 筆記卡片
 // ==========================================
 
 export function NoteCard({ note }: { note: Note }) {
@@ -27,7 +37,7 @@ export function NoteCard({ note }: { note: Note }) {
       </CardContent>
       <CardFooter className="justify-between">
         <span className="text-xs text-muted-foreground">
-          {format(new Date(note.createdAt), "MM/dd")}
+          {dateFormatter.format(new Date(note.createdAt))}
         </span>
         <div className="flex gap-1">
           <NoteFormDialog note={note}>

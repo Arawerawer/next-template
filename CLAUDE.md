@@ -14,8 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 已接上：`next-themes` 深色模式切換。
 - 已安裝：`@opennextjs/cloudflare` + `wrangler`（部署到 Cloudflare Workers）。
 - 已安裝：`@supabase/ssr` + `@supabase/supabase-js`（Supabase Auth）、zod。
-- 預定技術棧（尚未安裝）：axios、TanStack Query。
-- 下方「目標架構」是已和使用者確認的設計，Auth 已實作，資料抓取（axios、TanStack Query、`/api/*` 轉發）**尚未實作**；動手前先確認對應檔案和套件是否已存在。
+- 已安裝：axios、TanStack Query（資料抓取）。
+- 下方「目標架構」是已和使用者確認的設計，Auth 和資料抓取（axios、TanStack Query、`/api/*` 轉發）都已實作。
 
 ## 目標架構（已確認，部分實作）
 
@@ -30,11 +30,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 已實作（第 3 步）：
   - `lib/env.ts`：zod 驗證 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`；新增 `NEXT_PUBLIC_*` 時要逐一寫 `process.env.XXX`（build 時才會內嵌）。
   - `lib/supabase/server.ts`：`await createClient()`，給 Server Component / Server Action 用。
-  - `lib/supabase/proxy.ts`：`updateSession()` 刷新 token，回傳 `{ response, isLoggedIn }`；建立 client 後必須馬上呼叫 `getClaims()`，中間不要插邏輯。
-  - `proxy.ts`：`protectedPrefixes`（目前 `/notes`）未登入導 `/login`；`authRoutes` 已登入導 `/notes`；導頁要用 `redirectWithCookies()`，否則剛刷新的 token 會遺失。
+  - `lib/supabase/proxy.ts`：`updateSession()` 刷新 token，回傳 `{ response, isLoggedIn, accessToken }`；建立 client 後必須馬上呼叫 `getClaims()`，中間不要插邏輯。
+  - `proxy.ts`：`protectedPrefixes`（目前 `/notes`）未登入導 `/login`；`authRoutes` 已登入導 `/notes`；導頁和轉發 API 都要包 `keepSession()`，否則剛刷新的 token 會遺失。
   - `features/auth/user.ts`：`getCurrentUser()` 是登入後頁面取使用者的唯一入口（React `cache` 去重，沒登入 `redirect('/login')`），呼叫的元件包 `<Suspense>`。
   - `features/auth/actions.ts`：`login` / `signup` / `logout` Server Action，表單用 `useActionState`；Supabase 錯誤碼在 `errorMessages` 對照成中文。
-  - 驗證身分一律用 `getClaims()`（驗 JWT 簽章），不要用 `getSession()`（只讀 cookie、不驗證）。
+  - 驗證身分一律用 `getClaims()`（驗 JWT 簽章），不要用 `getSession()`（只讀 cookie、不驗證）；`getSession()` 只能用來取出 token 轉交給 Nest。
+  - 建立 Supabase client 的兩個檔案都要設 `cookieOptions: { httpOnly: true }`，套件預設是 `false`。
   - 瀏覽器端沒有 Supabase client（沒有 `lib/supabase/client.ts`），不要加。
 
 - 登入、登出只在 Server Action / Route Handler 執行：用 `@supabase/ssr` 的 server client 串接 Supabase Auth，token 存成同網域的 **HttpOnly cookie**。
@@ -50,8 +51,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 兩個 axios instance，都要設 `adapter: 'fetch'`（Cloudflare Workers 環境需要）：
   - server 用：從 `cookies()` 取 token 帶 Bearer，直接打 Nest 的絕對網址。
   - client 用：打相對路徑 `/api/*`，交給 `proxy.ts` 轉發。
-- TanStack Query 只做 client 端快取。Server Component 用 `prefetchQuery` 加上 `HydrationBoundary` 提供初始資料（做法見 `01-app/02-guides/client-side-data-fetching/tanstack-query.md`）。
+- TanStack Query 只做 client 端快取。Server Component 用 `fetchQuery` 加上 `HydrationBoundary` 提供初始資料（不用 `prefetchQuery`，它會吞掉錯誤、不會進 `error.tsx`；基本做法見 `01-app/02-guides/client-side-data-fetching/tanstack-query.md`）。
 - 每個資源的 `queryOptions` 集中放在該功能的 `queries.ts`。server 預抓共用同一個 query key 和抓取函式（`fetchNotes(http)`），只換 axios instance（覆寫 `queryFn`），因為相對路徑 `/api/*` 在 server 上不能用。
+- axios 錯誤一律由 `lib/api/error.ts` 轉成 `ApiError`：原本的 `AxiosError` 帶著 Bearer token，印進 log 會外洩。
+- `QueryProvider` 放在 `(app)` layout，不放根 layout：登出時快取跟著清掉，換帳號才不會看到前一個人的資料。
 - 使用者資料不用 `use cache`，避免和 TanStack Query 形成兩層快取。
 - zod 用於表單驗證、API 回應解析、環境變數驗證。
 
@@ -127,12 +130,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 依賴只能單向：`app → features → components / lib / hooks`，由 `eslint.config.mjs` 的 `import/no-restricted-paths` 檢查。
 
 - `app/`：只放路由，負責組畫面、預抓資料。只有單一版型或頁面用到、又不屬於某個功能的元件，放該路由的 `_components/`。
-- `features/<功能>/`：一個功能一個資料夾，放 `components/`、`schemas.ts`、`actions.ts`；接 API 後加 `api.ts`、`queries.ts`、`mutations.ts`。檔案變多才拆子資料夾。
+- `features/<功能>/`：一個功能一個資料夾，放 `components/`、`schemas.ts`、`actions.ts`；接 API 的加 `api.ts`、`queries.ts`、`mutations.ts`。檔案變多才拆子資料夾。
   - 功能之間不能互相 import，要一起用就在 `app/` 組合。
   - 除了 `auth`，不要 import `next/*`、不要寫 Server Action，之後做手機 App 才能整包搬過去。
 - `components/`：跨功能共用的元件，不含商業邏輯（`ui/`、`site/`、`theme/`）。
 - `hooks/`：跨功能共用的 React hooks（client 端）。
-- `lib/`：跨功能共用、非畫面的程式碼；Supabase client（`lib/supabase/`）、環境變數（`lib/env.ts`）已在這裡，之後的 axios instance 也放這裡。
+- `lib/`：跨功能共用、非畫面的程式碼；Supabase client（`lib/supabase/`）、環境變數（`lib/env.ts`、只給 server 的 `lib/env.server.ts`）、axios instance（`lib/api/`）都在這裡。
 - 不寫 `index.ts` 統一匯出，直接 import 檔案，避免 server 程式碼混進瀏覽器端。
 - `lib/site.ts`：網站名稱、標語、描述，header、`<title>`、首頁都從這裡讀，不要把名稱寫死在元件裡。
 
@@ -140,7 +143,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 模板內建一個完整但簡化的範例：行銷首頁 `/`、`/login`、`/signup`、筆記 CRUD `/notes`。新功能照這組的寫法做。
 - 路由用 route group 分三種版型：`(marketing)`、`(auth)`、`(app)`；登入保護只加在 `(app)`。
-- 登入、註冊、登出已串 Supabase；筆記仍是**靜態階段**：筆記是 `app/(app)/notes/page.tsx` 裡的假資料，標了「靜態階段」註解的地方都是之後要接 API 的位置。
+- 登入、註冊、登出已串 Supabase；筆記列表、新增、編輯、刪除都已接後端 API。
 - 不做 mock 後端：CRUD 會真的串 Nest、真的部署。
 - 進度與下一步（依序）：
   1. ✅ 靜態畫面（四頁）＋ 深色模式切換
@@ -151,12 +154,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
      - 環境變數只有 `NEXT_PUBLIC_*` 兩個：本機 `.env.local`、Cloudflare「Build variables」（已設定）；目前不需要 runtime 變數。
      - Supabase 後台已設定：Minimum password length 8（和 `features/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
      - 新版 Supabase 後台的「Confirm email」在 Authentication → Sign In / Providers 頁面最上方「User Signups」，不在 Email provider 面板裡。
-  4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`features/notes/` 補 `schemas.ts`（改成 zod）、`api.ts`、`queries.ts`；`proxy.ts` 轉發 `/api/*`。後端 `GET /notes` 已上線（2026-12-31），可以開始做（不做 mock）。
-     - 前置（2026-12-31 完成，commit `7425946`）：已改成 `features/` 結構。
-     - 預定檔案：`lib/api/client.ts`（瀏覽器用 axios，打 `/api/*`）、`lib/api/server.ts`（server 用 axios，帶 Bearer 直打後端）、`lib/api/proxy.ts`（`/api/*` 轉發邏輯，給根目錄 `proxy.ts` 用）、`lib/env.server.ts`（後端網址）、`components/query-provider.tsx`、`app/(app)/notes/` 的 `loading.tsx` 和 `error.tsx`。
-     - 後端網址用不加 `NEXT_PUBLIC_` 的環境變數：本機放 `.env.local`，Cloudflare 要先設 runtime 變數再推 `main`，否則正式站 `/notes` 會壞；同時更新 `.env.example`、`.dev.vars.example`、`DEPLOY.md`。
-     - 接上後 `/notes` 可能是空的（還沒有新增 API），要看資料得先在 Supabase 後台手動加一筆。
-  5. 後端補齊 CRUD 後接上，刪掉假資料
+  4. ⏳ 接上 `GET /notes`（2026-12-31 寫完並推上 `main`）：已驗證型別、lint、未登入的 401 和導頁；**登入後看到真資料、正式環境都待確認**。
+     - Cloudflare 要設執行時變數 `API_URL`，並把 Deploy command 加上 `-- --keep-vars`（步驟在 `DEPLOY.md` 第 4 步）；使用者已設定（2026-12-31），`API_URL` 有沒有放在 Build 區塊外面待確認，放錯的話正式站 `/notes` 會顯示「筆記載入失敗」。
+     - `getServerEnv()` 做成函式、執行時才讀：Cloudflare 建置時沒有 `API_URL`，寫在檔案頂層會讓 build 失敗。
+  5. ⏳ 接上新增、編輯、刪除（2026-12-31 寫完並推上 `main`）：型別和 lint 通過，登入後的實際操作待確認。兩項都確認後改成 ✅，下一步是第 6 項 PWA。
   6. PWA：先做到可安裝（`app/manifest.ts`、圖示），推播和離線頁之後再做
      - Next 16 用 Turbopack，`@serwist/next` 是 webpack 外掛不能直接用；要做離線時評估 `@serwist/turbopack`。在 OpenNext 上能不能跑還沒確認。
      - Service Worker 不可以快取 `/api/*` 和登入後頁面。
@@ -168,7 +169,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Provider 寫法
 
-- 需要 React Context 的 Provider（`next-themes`、之後的 TanStack Query）一律在 `components/` 下包一個 `"use client"` 元件，再由根 layout（Server Component）引用。
+- 需要 React Context 的 Provider（`next-themes`、TanStack Query）一律在 `components/` 下包一個 `"use client"` 元件，再由 layout（Server Component）引用。
 
 ### 字型與語系
 

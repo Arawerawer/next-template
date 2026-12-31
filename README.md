@@ -11,6 +11,7 @@
 - Tailwind CSS 4
 - shadcn/ui（Radix、Vega 風格，已安裝全部元件）
 - Supabase Auth（`@supabase/ssr`，token 存 HttpOnly cookie）、zod
+- axios、TanStack Query（串接後端 API）
 
 ---
 
@@ -30,7 +31,7 @@ next-template/
 │   ├── (app)/                # 登入後頁面（proxy.ts 擋未登入）
 │   │   ├── _components/      # 只有這個版型用到的元件（app-header）
 │   │   ├── layout.tsx
-│   │   └── notes/page.tsx    # /notes：筆記 CRUD
+│   │   └── notes/            # /notes：筆記 CRUD（page、loading、error）
 │   ├── globals.css           # Tailwind 與 shadcn 主題色 CSS 變數
 │   └── favicon.ico
 ├── features/                 # 一個功能一個資料夾，功能之間不互相 import
@@ -41,17 +42,27 @@ next-template/
 │   │   └── user.ts           # getCurrentUser()：取得目前使用者，沒登入導到 /login
 │   └── notes/
 │       ├── components/       # 筆記卡片、新增／編輯 Dialog、刪除確認
-│       └── schemas.ts        # Note 型別（之後改成 zod schema）
+│       ├── api.ts            # 呼叫後端的函式（server 和瀏覽器共用）
+│       ├── queries.ts        # TanStack Query 的 queryOptions
+│       ├── mutations.ts      # 新增、編輯、刪除的 hooks
+│       └── schemas.ts        # 筆記和表單的 zod schema 與型別
 ├── components/               # 跨功能共用元件，不含商業邏輯
 │   ├── ui/                   # shadcn 產生的元件（勿大改，自訂元件放 components/ 其他資料夾）
 │   ├── site/                 # Logo、行銷頁 header、footer
-│   └── theme/                # ThemeProvider、亮暗切換按鈕
+│   ├── theme/                # ThemeProvider、亮暗切換按鈕
+│   └── query-provider.tsx    # TanStack Query Provider（放在 (app) layout）
 ├── hooks/                    # 跨功能共用 React hooks（client 端）
 │   ├── use-mobile.ts         # 判斷是否為手機寬度
 │   └── use-highlighted-code.ts  # 程式碼區塊語法上色
 ├── lib/                      # 跨功能共用、非畫面的程式碼
 │   ├── site.ts               # 網站名稱、標語、描述（開新專案改這裡）
-│   ├── env.ts                # 環境變數 zod 驗證（缺值時直接報錯）
+│   ├── env.ts                # 公開環境變數 zod 驗證（缺值時直接報錯）
+│   ├── env.server.ts         # 只給 server 的環境變數（後端網址）
+│   ├── api/
+│   │   ├── client.ts         # 瀏覽器用 axios（打 /api/*）
+│   │   ├── server.ts         # server 用 axios（帶 Bearer 直接打後端）
+│   │   ├── proxy.ts          # proxy.ts 用：把 /api/* 轉給後端
+│   │   └── error.ts          # ApiError：統一錯誤格式
 │   ├── supabase/
 │   │   ├── server.ts         # Server Component / Server Action 用的 Supabase client
 │   │   └── proxy.ts          # proxy.ts 用：刷新 token、判斷是否登入
@@ -59,7 +70,7 @@ next-template/
 │   └── highlighter.tsx       # shiki 語法上色設定
 ├── public/                   # 靜態檔案
 │   └── _headers              # Cloudflare 靜態檔快取標頭
-├── proxy.ts                  # 請求前置處理：刷新 token、登入導頁（之後加 /api/* 轉 Bearer）
+├── proxy.ts                  # 請求前置處理：刷新 token、登入導頁、/api/* 轉 Bearer
 ├── components.json           # shadcn CLI 設定
 ├── next.config.ts            # Next 設定（cacheComponents 開關、Tailwind turbopack loader、OpenNext dev）
 ├── open-next.config.ts       # OpenNext 設定（快取策略）
@@ -131,6 +142,7 @@ nvm use <新版本>
 1. 複製 `.env.example` 成 `.env.local`。
 2. 到 Supabase 後台 → Connect（或 Project Settings → API Keys）取得 Project URL 和 publishable key 填進去。
 3. 只放 publishable key，**secret key（`sb_secret_`）不要放進這個專案**。
+4. `API_URL` 填後端網址，本機是 `http://localhost:3001`，後端也要開著。
 
 Supabase 後台建議設定：
 

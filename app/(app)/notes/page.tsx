@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { NoteCard } from "@/features/notes/components/note-card";
+import { getCurrentUser } from "@/features/auth/user";
+import { fetchNotes } from "@/features/notes/api";
 import { NoteFormDialog } from "@/features/notes/components/note-form-dialog";
-import { NotesEmpty } from "@/features/notes/components/notes-empty";
-import type { Note } from "@/features/notes/schemas";
+import { NoteList } from "@/features/notes/components/note-list";
+import { notesQuery } from "@/features/notes/queries";
+import { createServerApi } from "@/lib/api/server";
 
 // ==========================================
 // 1. Metadata
@@ -15,36 +18,19 @@ export const metadata: Metadata = {
 };
 
 // ==========================================
-// 2. 假資料
+// 2. 筆記列表頁
 // ==========================================
 
-// 靜態階段用，接 API 後整段刪除，改成 prefetchQuery + HydrationBoundary
-const notes: Note[] = [
-  {
-    id: "1",
-    title: "買菜清單",
-    content: "牛奶、雞蛋、吐司、香蕉、洗衣精，順便看看有沒有特價的咖啡豆。",
-    createdAt: "2026-11-18T10:00:00+08:00",
-  },
-  {
-    id: "2",
-    title: "會議紀錄",
-    content: "討論下季目標：完成會員系統、改善首頁轉換率、整理技術債。下次會議訂在週五。",
-    createdAt: "2026-11-17T14:30:00+08:00",
-  },
-  {
-    id: "3",
-    title: "讀書心得",
-    content: "這本書最有收穫的一句話：先求有，再求好。很多事情卡住都是因為想一次做到完美。",
-    createdAt: "2026-11-15T21:00:00+08:00",
-  },
-];
+// 等待時顯示 loading.tsx，抓取失敗顯示 error.tsx
+export default async function NotesPage() {
+  // 沒登入會導到 /login
+  await getCurrentUser();
 
-// ==========================================
-// 3. 筆記列表頁
-// ==========================================
+  const http = await createServerApi();
+  const queryClient = new QueryClient();
+  // 用 fetchQuery 不用 prefetchQuery：prefetchQuery 會吞掉錯誤，畫面就不會進 error.tsx
+  await queryClient.fetchQuery({ ...notesQuery, queryFn: () => fetchNotes(http) });
 
-export default function NotesPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       <div className="flex items-center justify-between">
@@ -57,15 +43,9 @@ export default function NotesPage() {
         </NoteFormDialog>
       </div>
 
-      {notes.length === 0 ? (
-        <NotesEmpty />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {notes.map((note) => (
-            <NoteCard key={note.id} note={note} />
-          ))}
-        </div>
-      )}
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <NoteList />
+      </HydrationBoundary>
     </div>
   );
 }

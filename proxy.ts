@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { forwardToApi, isApiRequest } from "@/lib/api/proxy";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // ==========================================
@@ -17,39 +18,41 @@ const authRoutes = ["/login", "/signup"];
 
 // 這裡只做樂觀檢查（讀 cookie 裡的 JWT），真正的權限由 Server Component（features/auth/user.ts）和 Nest 把關
 export async function proxy(request: NextRequest) {
-  const { response, isLoggedIn } = await updateSession(request);
+  const { response, isLoggedIn, accessToken } = await updateSession(request);
   const { pathname } = request.nextUrl;
+
+  if (isApiRequest(pathname)) {
+    return keepSession(forwardToApi(request, accessToken), response);
+  }
 
   const isProtected = protectedPrefixes.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 
   if (isProtected && !isLoggedIn) {
-    return redirectWithCookies(request, "/login", response);
+    return keepSession(NextResponse.redirect(new URL("/login", request.url)), response);
   }
 
   if (authRoutes.includes(pathname) && isLoggedIn) {
-    return redirectWithCookies(request, "/notes", response);
+    return keepSession(NextResponse.redirect(new URL("/notes", request.url)), response);
   }
 
   return response;
 }
 
 // ==========================================
-// 3. 導頁並保留刷新後的 cookie
+// 3. 保留刷新後的 cookie
 // ==========================================
 
-// 直接 NextResponse.redirect() 會丟掉 updateSession 剛寫入的新 token，所以要把 cookie 和 header 複製過去
-function redirectWithCookies(request: NextRequest, pathname: string, from: NextResponse) {
-  const redirect = NextResponse.redirect(new URL(pathname, request.url));
-
-  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+// 導頁或轉發 API 時會換成新的 response，丟掉 updateSession 剛寫入的新 token，所以要把 cookie 和 header 複製過去
+function keepSession(to: NextResponse, from: NextResponse) {
+  from.cookies.getAll().forEach((cookie) => to.cookies.set(cookie));
   ["cache-control", "expires", "pragma"].forEach((key) => {
     const value = from.headers.get(key);
-    if (value) redirect.headers.set(key, value);
+    if (value) to.headers.set(key, value);
   });
 
-  return redirect;
+  return to;
 }
 
 // ==========================================

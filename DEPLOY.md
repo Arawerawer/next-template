@@ -66,27 +66,28 @@ Cloudflare 後台不用設 Node 和 npm 版本：它會讀 `.node-version` 和 `
 
 ---
 
-## 4. 等建置、驗證
+## 4. 後端網址（執行時變數）
+
+`API_URL` 是執行時才讀，不能和上面的建置變數放在一起。沒設的話，網站能開、能登入，但 `/notes` 會顯示載入失敗。
+
+1. Settings → Build → Deploy command 改成 `npx @opennextjs/cloudflare deploy -- --keep-vars`。
+   - 不加 `--keep-vars` 的話，每次部署都會把後台設的變數清掉。
+2. Settings 上方、Build 區塊**外面**的「Variables and secrets」新增 `API_URL`，類型選「Variable」，值是後端的正式網址（`https://` 開頭，結尾不加 `/`）。
+3. 重新部署一次。
+
+---
+
+## 5. 等建置、驗證
 
 1. 建置大約 2～4 分鐘，在 Worker 的「Deployments」可以看 log。
 2. log 開頭要看到 `nodejs@26.13.1, npm@11.20.0`，代表版本有切對。
 3. 網址是 `https://<專案名稱>.<你的帳號子網域>.workers.dev`，打開確認：
    - 首頁正常顯示。
-   - 能註冊、登入，登入後進得了 `/notes`。
+   - 能註冊、登入，登入後進得了 `/notes`，沒有顯示「筆記載入失敗」。
    - 登出後打 `/notes` 會被導到 `/login`。
 4. 把網址填進工作區 `CLAUDE.md` 的「共用資源」和 `CLAUDE.md`「部署」。
 
 之後每次推上 `main` 都會自動重新部署。
-
----
-
-## 之後：接上 Nest 時要加的執行時變數
-
-Next 要知道 Nest 的網址才能轉發 `/api/*`，這個變數是執行時才讀，不加 `NEXT_PUBLIC_`：
-
-1. 放在**執行時用**的「Variables and secrets」：Settings 上方、Build 區塊外面那個。
-2. Deploy command 改成 `npx @opennextjs/cloudflare deploy -- --keep-vars`。
-   - 不加 `--keep-vars` 的話，每次部署都會把後台設的變數清掉。
 
 ---
 
@@ -97,5 +98,6 @@ Next 要知道 Nest 的網址才能轉發 `/api/*`，這個變數是執行時才
 | `npm ci` 報 `Missing: diff@9.0.0` | lockfile 和 Cloudflare 的 npm 版本不一致：確認 `packageManager` 是 `npm@11.20.0`，本機用同一版重新 `npm install` 再推 |
 | 建置時環境變數驗證失敗 | `NEXT_PUBLIC_*` 放錯地方，要放 Settings → Build 區塊裡的「Variables and secrets」 |
 | 部署後每頁 500，log 有 `Worker hung` | `next.config.ts` 的 `cacheComponents` 被打開了，OpenNext 修好前先關閉（見 `CLAUDE.md`「部署」） |
+| `/notes` 顯示「筆記載入失敗」 | 檢查執行時變數 `API_URL` 有沒有設、有沒有被部署清掉（第 4 步） |
 | 部署失敗，說 Worker 太大 | 免費方案單一 Worker 上限 3 MiB（gzip 後），付費方案 10 MiB |
 | 部署後舊專案的網站變了 | `wrangler.jsonc` 的 `name` 沒改，蓋到舊 Worker |

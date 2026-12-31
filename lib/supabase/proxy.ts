@@ -14,6 +14,8 @@ export async function updateSession(request: NextRequest) {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      // 套件預設是 false；瀏覽器的 JS 不需要讀 token，設 true 避免被惡意腳本偷走
+      cookieOptions: { httpOnly: true },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -35,5 +37,12 @@ export async function updateSession(request: NextRequest) {
   // 建立 client 和 getClaims() 之間不要插入其他邏輯，否則可能出現使用者被隨機登出、很難除錯的問題
   const { data } = await supabase.auth.getClaims();
 
-  return { response, isLoggedIn: Boolean(data?.claims) };
+  if (!data?.claims) {
+    return { response, isLoggedIn: false, accessToken: undefined };
+  }
+
+  // 上面已經驗過簽章，這裡只是取出 token 給 /api/* 轉發用
+  const { data: sessionData } = await supabase.auth.getSession();
+
+  return { response, isLoggedIn: true, accessToken: sessionData.session?.access_token };
 }

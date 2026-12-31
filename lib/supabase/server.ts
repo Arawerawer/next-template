@@ -11,6 +11,8 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    // 套件預設是 false；瀏覽器的 JS 不需要讀 token，設 true 避免被惡意腳本偷走
+    cookieOptions: { httpOnly: true },
     cookies: {
       getAll() {
         return cookieStore.getAll();
