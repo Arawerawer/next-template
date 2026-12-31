@@ -152,9 +152,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
      - Supabase 後台已設定：Minimum password length 8（和 `features/auth/schemas.ts` 一致，改一邊要改另一邊）；建專案時關閉自動授權新表給 Data API、開啟新表自動 RLS。
      - 新版 Supabase 後台的「Confirm email」在 Authentication → Sign In / Providers 頁面最上方「User Signups」，不在 Email provider 面板裡。
   4. ⏭️ axios ×2、TanStack Query 骨架（zod 已裝），`features/notes/` 補 `schemas.ts`（改成 zod）、`api.ts`、`queries.ts`；`proxy.ts` 轉發 `/api/*`。後端 `GET /notes` 已上線（2026-12-31），可以開始做（不做 mock）。
+     - 前置（2026-12-31 完成，commit `7425946`）：已改成 `features/` 結構。
+     - 預定檔案：`lib/api/client.ts`（瀏覽器用 axios，打 `/api/*`）、`lib/api/server.ts`（server 用 axios，帶 Bearer 直打後端）、`lib/api/proxy.ts`（`/api/*` 轉發邏輯，給根目錄 `proxy.ts` 用）、`lib/env.server.ts`（後端網址）、`components/query-provider.tsx`、`app/(app)/notes/` 的 `loading.tsx` 和 `error.tsx`。
+     - 後端網址用不加 `NEXT_PUBLIC_` 的環境變數：本機放 `.env.local`，Cloudflare 要先設 runtime 變數再推 `main`，否則正式站 `/notes` 會壞；同時更新 `.env.example`、`.dev.vars.example`、`DEPLOY.md`。
+     - 接上後 `/notes` 可能是空的（還沒有新增 API），要看資料得先在 Supabase 後台手動加一筆。
   5. 後端補齊 CRUD 後接上，刪掉假資料
   6. PWA：先做到可安裝（`app/manifest.ts`、圖示），推播和離線頁之後再做
+     - Next 16 用 Turbopack，`@serwist/next` 是 webpack 外掛不能直接用；要做離線時評估 `@serwist/turbopack`。在 OpenNext 上能不能跑還沒確認。
+     - Service Worker 不可以快取 `/api/*` 和登入後頁面。
   7. 電腦版：`src-tauri/` 用 Tauri 直接開正式網址，不做靜態匯出（一定要連網，使用者已同意）；先出 Windows 版，原生權限只開必要的
+     - 不用靜態匯出的原因：`output: 'export'` 不支援 `proxy.ts`、Server Action、cookie，登入會壞。
+     - 只有改到外殼（圖示、視窗、原生權限）才要重新打包；改網頁只要部署網站。
+     - 呼叫原生功能集中在 `lib/desktop.ts`。Mac 版要在 Mac 上打包。
   8. WebSocket 即時功能：模板先不做，有專案需要（聊天、對戰、協作）再加
 
 ### Provider 寫法
